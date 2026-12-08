@@ -264,10 +264,9 @@ Be conversational, helpful, and specific to ride-sharing context. Keep responses
         }
       }
 
-      // Use Firebase Gemini API (free tier available, no API key needed)
-      // This uses Google AI's Gemini API through Firebase
-      _model = FirebaseAI.googleAI().generativeModel(
-        model: 'gemini-2.5-flash', // Latest, faster, lighter model
+      // Use Firebase Vertex AI with global location (uses Firebase project billing)
+      _model = FirebaseAI.vertexAI(location: 'global').generativeModel(
+        model: 'gemini-3.8-flash', // Gemini 3.8 Flash (available globally)
         systemInstruction: Content.system(systemPrompt),
       );
 

@@ -38,8 +38,8 @@ class _AIChatPageRedesignedState extends State<AIChatPageRedesigned> {
 
   Future<void> _initializeFirebaseAI() async {
     try {
-      _model = FirebaseAI.googleAI().generativeModel(
-        model: 'gemini-2.5-flash',
+      _model = FirebaseAI.vertexAI(location: 'global').generativeModel(
+        model: 'gemini-3.8-flash',
         systemInstruction: Content.system('''
 You are VaultWheels AI Assistant. Be helpful, friendly, and concise.
 Guide users with ride-sharing, bookings, and vehicle rentals.

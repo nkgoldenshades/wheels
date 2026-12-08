@@ -153,7 +153,7 @@ void main() async {
         // reCAPTCHA Enterprise site key from Firebase Console after registering your apps.
         // See APP_CHECK_SETUP.md for detailed setup instructions.
         webProvider: ReCaptchaEnterpriseProvider(
-          'YOUR_RECAPTCHA_ENTERPRISE_SITE_KEY_HERE',
+          '6LeTGj8uAAAAAKEUHEOGhE6YWeWGQMxmYr6O1xJq',
         ),
       );
       if (kDebugMode) {
@@ -1201,14 +1201,19 @@ class MyApp extends StatelessWidget {
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  details.exception.toString(),
-                  style: const TextStyle(fontSize: 14),
+                const Text(
+                  'Something went wrong. Please restart the app.',
+                  style: TextStyle(fontSize: 14),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 16),
                 ElevatedButton(
                   onPressed: () {
+                    // Log the exception for debugging
+                    debugPrintStack(
+                      label: 'Startup Error: ${details.exception}',
+                      maxFrames: 10,
+                    );
                     // Try to restart the app
                     runApp(const MyApp());
                   },
@@ -3244,10 +3249,12 @@ class UserMyPostsPage extends StatelessWidget {
                               );
                             } catch (e) {
                               if (!context.mounted) return;
+                              // Log the exception for debugging
+                              debugPrint('Delete post error: $e');
                               ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
+                                const SnackBar(
                                   content: Text(
-                                    'Failed to delete: ${e.toString().split('\n').first}',
+                                    'Cannot delete this post. Please try again.',
                                   ),
                                   backgroundColor: Colors.red,
                                 ),
@@ -4741,13 +4748,15 @@ class SettingsPage extends StatelessWidget {
                           );
                         } catch (e) {
                           if (!context.mounted) return;
+                          // Log the exception for debugging
+                          debugPrint('Profile save error: $e');
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
+                            const SnackBar(
                               content: Text(
-                                e.toString().replaceAll('Exception: ', ''),
+                                'Failed to save. Please try again.',
                               ),
                               backgroundColor: Colors.red,
-                              duration: const Duration(seconds: 4),
+                              duration: Duration(seconds: 4),
                             ),
                           );
                         }

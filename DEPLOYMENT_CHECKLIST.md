@@ -1,203 +1,195 @@
-# 🚀 Deployment Complete - Post-Deployment Checklist
+# reCAPTCHA Enterprise Deployment Checklist
 
-## ✅ What Was Deployed
+## ✅ What's Been Done
 
-### 1. Code Changes
-- ✅ Bank details fields removed from ProfileInfo model
-- ✅ Clean URLs enabled (no # in URLs)
-- ✅ Strict payment account validation active
-- ✅ Compliance-safe messaging in UI
+### 1. **Frontend Setup** ✅
+- [x] reCAPTCHA Enterprise site key added to `lib/main.dart` (line 156)
+- [x] reCAPTCHA Enterprise script added to `web/index.html`
+- [x] JavaScript bridge functions added (`executeRecaptcha`, `verifyRecaptchaToken`)
 
-### 2. Deployment Status
-- ✅ Flutter web build: **SUCCESSFUL**
-- ✅ Firebase hosting deploy: **SUCCESSFUL**
-- ✅ Live URLs:
-  - Primary: https://vaultwheels.web.app
-  - Backup: https://quickohunt-app.web.app
+### 2. **Backend Setup** ✅
+- [x] New Firebase Function `verifyRecaptchaToken` added to `firebase_functions/functions/index.js`
+- [x] reCAPTCHA Enterprise library added to `package.json` (`@google-cloud/recaptcha-enterprise`)
+- [x] Score thresholds configured:
+  - Score ≥ 0.7 → Allow direct payment
+  - Score 0.5-0.7 → Allow with extra verification (OTP/3D Secure)
+  - Score < 0.5 → Block payment
 
----
-
-## ⚠️ CRITICAL: Database Migration Required
-
-**YOU MUST RUN THIS NOW** to complete compliance fix:
-
-### Step 1: Open Supabase Dashboard
-1. Go to: https://supabase.com/dashboard
-2. Select your project: `quickohunt`
-3. Navigate to: **SQL Editor**
-
-### Step 2: Run Migration Script
-1. Click "New Query"
-2. Copy and paste the entire content from: `remove_bank_details_for_compliance.sql`
-3. Click "Run" button
-4. Verify output shows: "Bank details columns removed successfully for PCI-DSS compliance!"
-
-### Step 3: Verify Cleanup
-Run this verification query in SQL Editor:
-
-```sql
-SELECT 
-    column_name, 
-    data_type,
-    is_nullable
-FROM information_schema.columns
-WHERE 
-    table_name = 'profiles_private' 
-    AND column_name LIKE '%bank%'
-ORDER BY column_name;
-```
-
-**Expected Result:**
-- ✅ `bank_currency` (text) - SAFE: Just currency code
-- ❌ No `bank_account_number` column (removed)
-- ❌ No `bank_ifsc` column (removed)
-- ❌ No `bank_account_holder` column (removed)
-- ❌ No `bank_name` column (removed)
-- ❌ No `bank_account_type` column (removed)
+### 3. **Google Cloud Configuration** ✅
+- [x] reCAPTCHA Enterprise key created: `6LeTGj8uAAAAAKEUHEOGhE6YWeWGQMxmYr6O1xJq`
+- [x] Key type: Enterprise (non-WAF)
+- [x] Domains registered: wheels.vervestrideal.com, localhost, vaultwheels.web.app
 
 ---
 
-## 🧪 Testing Checklist
+## 🔄 Deployment Steps
 
-After database migration, test these scenarios:
-
-### Test 1: Clean URLs
-1. Open: https://vaultwheels.web.app
-2. Navigate to different screens
-3. ✅ Verify URL shows `/main` not `/#/main`
-4. ✅ Verify URL shows `/profile` not `/#/profile`
-
-### Test 2: Payment Account Validation (Provider Mode)
-1. Create new account or clear payment provider
-2. Try to create a post
-3. ✅ Should see "Connect Payment Account" dialog
-4. ✅ Should be blocked from creating post
-5. Connect Stripe or Razorpay
-6. Try to create post again
-7. ✅ Should now be allowed to create post
-
-### Test 3: Bank Details Removed
-1. Go to Settings → Payment Provider
-2. ✅ No bank account number field visible
-3. ✅ No IFSC code field visible
-4. ✅ Shows "Manage Bank Details on Razorpay/Stripe" button
-5. ✅ Shows compliance messaging about PCI-DSS
-
-### Test 4: Existing Users (If Any)
-If you have existing test users:
-1. Login as existing user
-2. Go to Settings
-3. ✅ Payment provider fields still work
-4. ✅ Can connect new Razorpay/Stripe account
-5. ✅ Can create posts if account connected
-
----
-
-## 📋 Rollback Plan (If Issues Occur)
-
-If you encounter critical issues after deployment:
-
-### Option 1: Rollback Code
+### Step 1: Install Dependencies
 ```bash
-# Revert to previous Firebase hosting version
-firebase hosting:clone SITE_NAME:SOURCE_VERSION SITE_NAME:live
-
-# Example:
-firebase hosting:clone vaultwheels:previous vaultwheels:live
+cd firebase_functions/functions
+npm install
 ```
 
-### Option 2: Rollback Database (Use Only If Migration Causes Issues)
-1. Go to Supabase Dashboard → SQL Editor
-2. Re-add bank columns (if absolutely needed):
-
-```sql
--- ONLY USE IF YOU NEED TO ROLLBACK DATABASE
-ALTER TABLE profiles_private
-ADD COLUMN IF NOT EXISTS bank_account_holder TEXT,
-ADD COLUMN IF NOT EXISTS bank_account_number TEXT,
-ADD COLUMN IF NOT EXISTS bank_name TEXT,
-ADD COLUMN IF NOT EXISTS bank_ifsc TEXT,
-ADD COLUMN IF NOT EXISTS bank_account_type TEXT;
+### Step 2: Deploy Firebase Functions
+```bash
+firebase deploy --only functions
 ```
 
-**Warning:** Rolling back database defeats compliance fix purpose!
+### Step 3: Verify Deployment
+```bash
+firebase functions:log
+```
+
+### Step 4: Test in Development
+1. Run your Flutter web app locally
+2. Open browser DevTools Console
+3. Test reCAPTCHA execution:
+   ```javascript
+   await executeRecaptcha('checkout')
+   ```
+4. Should return a token
+
+### Step 5: Test End-to-End
+1. Initiate checkout flow
+2. Verify reCAPTCHA token is generated
+3. Check backend verification response
+4. Confirm payment decision (allowed/blocked/requires-verification)
 
 ---
 
-## 🎯 Success Criteria
+## 🛠️ Remaining Configuration
 
-Your deployment is successful when:
+### **Google Cloud API Enablement** ⚠️
+You may need to enable the reCAPTCHA Enterprise API:
 
-- ✅ App loads at vaultwheels.web.app without errors
-- ✅ URLs are clean (no # symbol)
-- ✅ Database migration completed (bank columns removed)
-- ✅ Users can create posts only after connecting payment account
-- ✅ No bank detail input fields visible in app
-- ✅ Existing users can still login and use app
-
----
-
-## 🔐 Security Status After Deployment
-
-### Before (RISKY ❌)
-```
-Your App:
-├─ Collected bank account numbers
-├─ Stored IFSC codes
-├─ PCI-DSS: Required certification
-├─ Data Breach: Your liability
-└─ Government: License required
+```bash
+gcloud services enable recaptchaenterprise.googleapis.com --project=quickohunt-app
 ```
 
-### After (SAFE ✅)
-```
-Your App:
-├─ Stores only payment account IDs
-├─ No bank details collected
-├─ PCI-DSS: Compliant (no certification needed)
-├─ Data Breach: Minimal impact
-└─ Government: No license needed
+### **Service Account Permissions** ⚠️
+Ensure your Firebase Functions service account has the role:
+- `roles/recaptchaenterprise.agent`
+
+To check/assign:
+```bash
+gcloud projects get-iam-policy quickohunt-app
+gcloud projects add-iam-policy-binding quickohunt-app \
+  --member=serviceAccount:quickohunt-app@appspot.gserviceaccount.com \
+  --role=roles/recaptchaenterprise.agent
 ```
 
 ---
 
-## 📞 Support
+## 📊 Monitoring
 
-If you encounter any issues:
+### Check reCAPTCHA Activity
+1. Go to Google Cloud Console
+2. Security > Fraud Defense > Keys > wheels
+3. Click Overview tab
+4. Wait a few minutes after first requests
+5. You'll see assessment scores and patterns
 
-1. **Check Logs:**
-   - Flutter web: Browser DevTools Console (F12)
-   - Firebase: https://console.firebase.google.com/project/quickohunt-app/overview
+### Monitor Function Logs
+```bash
+firebase functions:log --follow
+```
 
-2. **Common Issues:**
-   - **White screen:** Check browser console for errors
-   - **Login fails:** Verify Firebase Auth is enabled
-   - **Can't create posts:** Check if database migration ran
-   - **CORS errors:** See FIX_SUPABASE_CORS_FOR_WEB.md
+### Common Error Responses
 
-3. **Documentation:**
-   - Compliance fix: `COMPLIANCE_FIXED.md`
-   - Payment validation: `STRICT_ACCOUNT_ID_VALIDATION.md`
-   - Safe data guide: `SAFE_VS_UNSAFE_DATA.md`
+**"Invalid reCAPTCHA token"**
+- Token expired (older than 2 minutes)
+- Wrong site key
+- Token already used
+
+**"Action mismatch"**
+- Frontend action != Backend action
+- Both must be 'checkout'
+
+**"PERMISSION_DENIED"**
+- API not enabled
+- Service account lacks permissions
+- Check Firebase Functions logs
 
 ---
 
-## 🎉 Next Steps
+## 🚀 Production Checklist
 
-After successful deployment and testing:
+Before going live:
 
-1. ✅ Monitor Firebase Analytics for errors
-2. ✅ Test payment flow end-to-end
-3. ✅ Create test booking with real payment
-4. ✅ Verify escrow holds and releases work
-5. ✅ Share app with beta testers
+- [ ] Firebase Functions deployed and tested
+- [ ] reCAPTCHA Enterprise API enabled
+- [ ] Service account has proper permissions
+- [ ] Frontend reCAPTCHA script loading correctly
+- [ ] Backend verification function responding correctly
+- [ ] Score thresholds tuned to your risk tolerance
+- [ ] Extra verification (OTP/3D Secure) flow implemented in Dart
+- [ ] Error handling for network failures
+- [ ] Logging configured for auditing
+- [ ] Rate limiting enabled on function (optional)
 
 ---
 
-**Deployment Date:** January 19, 2025
-**Status:** ✅ LIVE
-**Compliance:** ✅ PCI-DSS Compliant
-**URLs:** ✅ Clean (no hash)
-**Validation:** ✅ Strict (account required)
+## 📋 Integration Checklist for Dart Frontend
 
-🎊 **Your app is now live and compliant!**
+Before calling payment, your Dart code should:
+
+```dart
+// 1. Execute reCAPTCHA
+final token = await executeRecaptcha('checkout');
+
+// 2. Verify token with backend
+final verification = await verifyRecaptchaToken(token);
+
+// 3. Check response
+if (!verification['verified']) {
+  // Show error
+  return;
+}
+
+// 4. Check payment decision
+if (verification['paymentDecision'] == 'blocked') {
+  // Show error
+  return;
+}
+
+// 5. If requires extra verification
+if (verification['requiresExtraVerification']) {
+  // Show OTP or 3D Secure screen
+  await showExtraVerification();
+}
+
+// 6. Proceed with Razorpay
+await openRazorpay();
+```
+
+---
+
+## 🔐 Security Reminders
+
+✅ **Site key is public** - safe to commit to repo  
+✅ **Never put API keys in frontend code**  
+✅ **Always verify tokens on backend**  
+✅ **Never trust frontend score alone**  
+✅ **Use Firebase Admin SDK** - no API key needed on backend  
+✅ **Store secrets in Firebase Secret Manager** for sensitive keys  
+
+---
+
+## 📚 Resources
+
+- [reCAPTCHA Enterprise Docs](https://cloud.google.com/recaptcha-enterprise/docs)
+- [Payment Fraud Prevention Guide](https://cloud.google.com/recaptcha-enterprise/docs/guides/payment-fraud-prevention)
+- [Firebase Functions Documentation](https://firebase.google.com/docs/functions)
+- [Integration Guide](./RECAPTCHA_INTEGRATION.md)
+
+---
+
+## ❓ Support
+
+If you encounter issues:
+
+1. Check Firebase Functions logs: `firebase functions:log`
+2. Check browser console for frontend errors
+3. Verify API is enabled: `gcloud services list --enabled`
+4. Verify service account permissions: `gcloud projects get-iam-policy`
+5. Check reCAPTCHA Overview for assessment data

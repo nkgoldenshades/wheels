@@ -91,10 +91,10 @@ class VoiceAIService extends ChangeNotifier {
   // Initialize Firebase Gemini API
   Future<void> _initializeFirebaseAI() async {
     try {
-      debugPrint('🚀 Voice AI: Starting Firebase Gemini API initialization...');
+      debugPrint('🚀 Voice AI: Starting Firebase Vertex AI initialization...');
 
-      _model = FirebaseAI.googleAI().generativeModel(
-        model: 'gemini-2.5-flash', // Latest, faster, lighter model
+      _model = FirebaseAI.vertexAI(location: 'global').generativeModel(
+        model: 'gemini-3.8-flash', // Gemini 3.8 Flash (available globally)
         systemInstruction: Content.system('''
 You are a helpful AI assistant for VaultWheels, a ride-sharing and vehicle rental app.
 

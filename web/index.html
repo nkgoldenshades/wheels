@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html style="background-color: #ffffff; margin: 0; padding: 0;">
 <head>
   <base href="$FLUTTER_BASE_HREF">
   <meta charset="UTF-8">
@@ -97,6 +97,77 @@
   <!-- Razorpay Checkout.js for web payments -->
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   
+  <!-- 🔒 reCAPTCHA Enterprise for payment fraud protection -->
+  <script src="https://www.google.com/recaptcha/enterprise.js?render=6LeTGj8uAAAAAKEUHEOGhE6YWeWGQMxmYr6O1xJq"></script>
+  
+  <!-- 🔒 reCAPTCHA Enterprise API bridge -->
+  <script>
+    /**
+     * Execute reCAPTCHA Enterprise token for payment protection
+     * Called from Flutter before initiating payment
+     */
+    window.executeRecaptcha = async function(action = 'checkout') {
+      try {
+        if (!window.grecaptcha || !window.grecaptcha.enterprise) {
+          throw new Error('reCAPTCHA Enterprise not loaded');
+        }
+
+        const token = await window.grecaptcha.enterprise.execute('6LeTGj8uAAAAAKEUHEOGhE6YWeWGQMxmYr6O1xJq', {
+          action: action,
+        });
+
+        return JSON.stringify({
+          success: true,
+          token: token,
+          action: action,
+        });
+      } catch (error) {
+        console.error('reCAPTCHA execution error:', error);
+        return JSON.stringify({
+          success: false,
+          error: error.message || 'Failed to execute reCAPTCHA',
+        });
+      }
+    };
+
+    /**
+     * Verify reCAPTCHA token with backend
+     * Called from Flutter after getting token
+     */
+    window.verifyRecaptchaToken = async function(token, action = 'checkout') {
+      try {
+        const response = await fetch('https://us-central1-quickohunt-app.cloudfunctions.net/verifyRecaptchaToken', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            token: token,
+            action: action,
+          }),
+        });
+
+        const data = await response.json();
+        
+        return JSON.stringify({
+          verified: response.ok && data.verified,
+          score: data.score || 0,
+          paymentDecision: data.paymentDecision || 'blocked',
+          requiresExtraVerification: data.requiresExtraVerification || false,
+          message: data.message || 'reCAPTCHA verification failed',
+          reasons: data.reasons || [],
+        });
+      } catch (error) {
+        console.error('reCAPTCHA verification error:', error);
+        return JSON.stringify({
+          verified: false,
+          error: error.message || 'Failed to verify reCAPTCHA token',
+          paymentDecision: 'blocked',
+        });
+      }
+    };
+  </script>
+  
   <!-- Razorpay Flutter Bridge -->
   <script>
     window.openRazorpay = function(options) {
@@ -160,7 +231,7 @@
     });
   </script>
 </head>
-<body>
+<body style="margin: 0; padding: 0; background-color: #ffffff; overflow: hidden;">
   <!-- Load Razorpay async (don't block initial load) -->
   <script src="https://checkout.razorpay.com/v1/checkout.js" async></script>
   
@@ -226,6 +297,21 @@
   </script>
 
   <!-- Flutter Bootstrap -->
+  <div id="flutter-app-container" style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background-color: #ffffff;">
+    <div style="text-align: center;">
+      <div style="width: 50px; height: 50px; border: 4px solid #e0e0e0; border-top: 4px solid #1976D2; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 16px;"></div>
+      <p style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #666; margin: 0;">Loading VaultWheels...</p>
+    </div>
+  </div>
+
+  <style>
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    body, html, #app { width: 100%; height: 100%; margin: 0; padding: 0; }
+  </style>
+
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
