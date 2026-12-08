@@ -590,6 +590,12 @@ Be conversational, helpful, and specific to ride-sharing context. Keep responses
       // Ensure credits are loaded from Supabase before checking
       await CreditRepository.instance.refreshFromSupabase();
 
+      debugPrint(
+        '[CREDITS] repo=${CreditRepository.instance.creditBalance.value} '
+        'profile=${ProfileRepository.instance.profile.value?.aiCredits} '
+        'user=${AuthRepository.instance.currentUser?.id}',
+      );
+
       final threadMemory = AIMemoryService.instance.threadMemoryEnabled.value;
       final chatMemory = AIMemoryService.instance.chatMemoryEnabled.value;
       final estimatedCredits = CreditRepository.estimateCreditCostForMessage(

@@ -72,7 +72,7 @@ class CreditRepository {
       final conversationsResponse = await supabase
           .from('ai_conversations')
           .select('aiinfra, created_at')
-          .eq('user_id', authUser.id)
+          .eq('profile_id', authUser.id)
           .order('created_at', ascending: false)
           .limit(100);
 
